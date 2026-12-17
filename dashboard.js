@@ -74,6 +74,10 @@ function vaccines(rows) {
       add(d, "summary", "History · " + (g.length - 1) + " earlier");
       g.slice(1).forEach(x => add(d, "p", day(x.date)));
     }
+  }
+}
+function loincCode(r) {
+}
 function loincCode(r) {
   return r.code?.coding?.find(c => c.system === "http://loinc.org")?.code;
 }
@@ -93,7 +97,7 @@ function reading(r) {
   }
   return codeText(r.valueCodeableConcept) || r.valueString
     || String(r.valueBoolean ?? r.valueInteger ?? "Value unavailable");
-
+}
   function showResults(rows) {
   const panel = box("results"), more = box("more"), sort = box("sort");
   const list = groups(rows?.filter(r => ["final","amended","corrected"].includes(r.status)) || [], false);
