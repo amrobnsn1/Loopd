@@ -76,8 +76,7 @@ function vaccines(rows) {
     }
   }
 }
-function loincCode(r) {
-}
+
 function loincCode(r) {
   return r.code?.coding?.find(c => c.system === "http://loinc.org")?.code;
 }
