@@ -3,7 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My summary | SMART Patient App</title>
+  <title>Loopd | My referrals and results</title>
+<link rel="stylesheet" href="dashboard.css">
+<script src="dashboard.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
@@ -63,7 +65,7 @@
     </header>
 
     <section id="signed-out">
-      <p>Sign in as the patient. This app builds an International Patient Summary from your sandbox record, then a SMART Health Link you can scan.</p>
+     <p>Sign in with a synthetic patient to review referrals and health information.</p>
       <ul>
         <li><a href="./launch.html">Sign in</a></li>
         <li><a href="./health.html">Health check</a></li>
@@ -81,25 +83,28 @@
         <div id="order-list"></div>
       </section>
 
-      <h2>Problems</h2>
-      <ul id="problems"></ul>
-      <h2>Allergies</h2>
-      <ul id="allergies"></ul>
-      <h2>Medications</h2>
-      <ul id="medications"></ul>
-      <h2>Immunizations</h2>
-      <ul id="immunizations"></ul>
-      <h2>Results</h2>
-      <ul id="results"></ul>
-
-      <section>
-        <h2>SMART Health Link</h2>
-        <p class="muted">This starter button shares the full patient summary through a public demo service. The orders above are excluded. Use synthetic data only.</p>
-        <p><button id="share" type="button">Create health link</button></p>
-        <p id="share-status" class="muted"></p>
-        <textarea id="share-link" hidden readonly></textarea>
-        <p id="qr" aria-label="QR code for the SMART Health Link"></p>
-      </section>
+            <div id="clinical">
+        <article>
+          <h2>Latest results</h2>
+          <label>Sort by date
+            <select id="sort">
+              <option value="new">Newest first</option>
+              <option value="old">Oldest first</option>
+            </select>
+          </label>
+          <p>Latest finalized value per test. Values are rounded for display.</p>
+          <div id="results"></div>
+          <button id="more" hidden type="button" aria-controls="results">Show more tests</button>
+        </article>
+        <article>
+          <h2>Health summary</h2>
+          <details id="problems"><summary>Problems</summary></details>
+          <details id="allergies"><summary>Allergies</summary></details>
+          <details id="medications"><summary>Medication orders</summary></details>
+          <h3>Immunizations · Latest doses</h3>
+          <div id="immunizations"></div>
+        </article>
+      </div>
 
       <p><a href="./" id="sign-out">Sign out</a></p>
     </section>
@@ -137,47 +142,13 @@
       location.href = "./";
     });
 
-    document.getElementById("share").addEventListener("click", function () {
-      createHealthLink(summary).catch(function (error) {
-        document.getElementById("share-status").textContent = error.message || String(error);
-      });
-    });
-
-    // The sandbox does not implement Patient/$summary. These reads are the
-    // sections of an International Patient Summary, scoped to the signed-in patient.
-    function loadSummary(client, patient) {
-      var id = client.patient.id;
-      return Promise.all([
-        patient,
-        search(client, "Condition", id),
-        search(client, "AllergyIntolerance", id),
-        search(client, "MedicationRequest", id),
-        search(client, "Immunization", id),
-        search(client, "Observation", id)
-      ]).then(function (rows) {
-        summary = {
-          patient: rows[0],
-          problems: rows[1],
-          allergies: rows[2],
-          medications: rows[3],
-          immunizations: rows[4],
-          results: rows[5]
-        };
-        return summary;
-      });
+        async function loadSummary(client, patient) {
+      if (typeof readAll !== "function") return {patient};
+      const types = ["Condition","AllergyIntolerance","MedicationRequest","Immunization","Observation"];
+      const [problems, allergies, medications, immunizations, results] =
+        await Promise.all(types.map(type => readAll(client, type)));
+      return {patient, problems, allergies, medications, immunizations, results};
     }
-
-    function search(client, type, patientId) {
-      return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20")
-        .then(function (bundle) {
-          if (bundle?.resourceType !== "Bundle" || bundle.type !== "searchset") return null;
-          const resources = (bundle.entry || []).map(function (entry) { return entry.resource; });
-          if (resources.some(item => item?.resourceType !== type)) return null;
-          return resources;
-        })
-        .catch(function () { return null; });
-    }
-
     // Loopd: read only the orders for the patient selected at SMART sign-in.
     // These orders never enter the starter summary or its QR code.
     async function loadOrders(client) {
