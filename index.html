@@ -271,31 +271,15 @@
         patient.birthDate || "birth date not recorded",
         formatAge(patient.birthDate)
       ].join(" · ");
-      if ([data.problems, data.allergies, data.medications, data.immunizations, data.results].includes(null)) {
-        document.getElementById("share").disabled = true;
-        document.getElementById("share-status").textContent = "A summary section failed to load. Summary sharing is unavailable.";
+            try {
+        historyList("problems", data.problems, r => codeText(r.code));
+        historyList("allergies", data.allergies, r => codeText(r.code));
+        historyList("medications", data.medications, medicationName);
+        vaccines(data.immunizations);
+        showResults(data.results);
+      } catch {
+        document.getElementById("clinical").textContent = "Dashboard unavailable. Check dashboard.js.";
       }
-      fillList("problems", data.problems, function (item) { return codeText(item.code); });
-      fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
-      fillList("medications", data.medications, medicationName);
-      fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
-      fillList("results", data.results, resultLine);
-    }
-
-    function fillList(id, items, label) {
-      var list = document.getElementById(id);
-      list.textContent = "";
-      if (!items || !items.length) {
-        var empty = document.createElement("li");
-        empty.textContent = items ? "No records returned" : "Unable to load this section";
-        list.appendChild(empty);
-        return;
-      }
-      items.forEach(function (item) {
-        var li = document.createElement("li");
-        li.textContent = label(item) || "Unnamed";
-        list.appendChild(li);
-      });
     }
 
     // SMART Health Link: encrypt the IPS, host it on the public SHL demo API,
