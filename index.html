@@ -48,6 +48,23 @@
     @media (max-width: 58rem) {
       #order-list { grid-template-columns: minmax(0, 1fr); }
     }
+    #orders .pick-referral {
+      width:100%; min-height:46px; padding:.7rem; margin-top:1.2rem;
+      border:2px solid #006b60; border-radius:.7rem;
+      background:#006b60; color:white; cursor:pointer;
+      font:inherit; font-weight:650;
+    }
+    #orders .pick-referral:hover {background:#005249}
+    #orders article.chosen {
+      background:#effbf7; box-shadow:0 0 0 2px #00796b;
+    }
+    #orders .pick-referral[aria-pressed="true"] {
+      background:white; color:#00564c;
+    }
+    #orders #selection-status:not(:empty) {
+      margin-top:1rem; color:#00564c; font-weight:600;
+      overflow-wrap:anywhere;
+    }
   </style>
 </head>
 <body>
@@ -80,7 +97,8 @@
         <h2 id="orders-heading">My orders and referrals</h2>
         <p class="muted">From the SMART Health IT test record • Synthetic data</p>
         <p id="order-status" role="status">Checking your orders…</p>
-        <div id="order-list"></div>
+              <div id="order-list"></div>
+        <p id="selection-status" role="status"></p>
       </section>
 
             <div id="clinical">
@@ -207,7 +225,39 @@
         }
         // Keep the list separate from the original International Patient Summary.
         const rows = [...orders.values()].sort((a, b) => Number(isSpecialistReferral(b)) - Number(isSpecialistReferral(a)));
-        list.replaceChildren(...rows.map(orderCard));
+               let selectedReferral = null;
+        const notice = document.getElementById("selection-status");
+        list.replaceChildren(...rows.map(order => {
+          const card = orderCard(order);
+          if (!isSpecialistReferral(order) || order.status !== "active" ||
+              order.intent !== "order" || order.doNotPerform) return card;
+
+          const title = card.querySelector("h3");
+          title.id = "order-title-" + order.id;
+          const pick = document.createElement("button");
+          pick.type = "button";
+          pick.className = "pick-referral";
+          pick.textContent = "Select referral";
+          pick.setAttribute("aria-pressed", "false");
+          pick.setAttribute("aria-describedby", title.id);
+          pick.onclick = () => {
+            selectedReferral = selectedReferral === order ? null : order;
+            for (const button of list.querySelectorAll(".pick-referral")) {
+              const on = button === pick && selectedReferral !== null;
+              button.setAttribute("aria-pressed", String(on));
+              button.textContent = on ? "✓ Selected · Clear selection" : "Select referral";
+              button.closest("article").classList.toggle("chosen", on);
+            }
+            notice.textContent = selectedReferral
+              ? "Selected: " + title.textContent + " · Order " + order.id + ". Nothing has been shared."
+              : "Selection cleared. Nothing has been shared.";
+          };
+          card.append(pick);
+          return card;
+        }));
+        if (!list.querySelector(".pick-referral")) {
+          notice.textContent = "Loopd could not identify an active specialist referral to select.";
+        }
         status.textContent = rows.length === 1 ? "1 order shown" : rows.length + " orders shown";
       } catch (error) {
         // A failed search cannot tell us that the patient has no referrals.
