@@ -31,11 +31,34 @@
       #orders dl { display: block; }
       #orders dt { margin-top: .5rem; }
     }
+     /* Loopd dashboard */
+    * { box-sizing: border-box; }
+    body { max-width: 70rem; margin: 1.5rem auto; background: #f5f8fb; color: #123b5d; }
+    header { display: flex; align-items: center; gap: .65rem; padding: 1rem; background: white; border-radius: 1rem; }
+    header h1 { margin: 0; font-size: 1.8rem; letter-spacing: -.05em; }
+    header span { margin-left: auto; font-size: .9rem; }
+    #order-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    #orders article { margin: 0; background: white; border-radius: 1rem; box-shadow: 0 4px 12px #123b5d0a; }
+    #orders h3 { font-size: 1.3rem; }
+    #orders dd { min-width: 0; }
+    a { color: #006b60; }
+    :focus-visible { outline: 3px solid #124fb0; outline-offset: 4px; }
+    @media (max-width: 58rem) {
+      #order-list { grid-template-columns: minmax(0, 1fr); }
+    }
   </style>
 </head>
 <body>
   <main>
-    <h1>My summary</h1>
+    <header>
+      <svg width="40" height="40" viewBox="0 0 44 44" fill="none" stroke-width="5.5" stroke-linecap="round" aria-hidden="true">
+        <path stroke="#123b5d" d="M22 30l-3 3a9 9 0 0 1-13-13l9-9a9 9 0 0 1 13 0"/>
+        <path stroke="#00796b" d="M22 14l3-3a9 9 0 1 1 13 13l-9 9a9 9 0 0 1-13 0"/>
+        <path stroke="#00796b" d="M17 23l4 4 8-9"/>
+      </svg>
+      <h1>Loopd</h1>
+      <span>Synthetic data</span>
+    </header>
 
     <section id="signed-out">
       <p>Sign in as the patient. This app builds an International Patient Summary from your sandbox record, then a SMART Health Link you can scan.</p>
