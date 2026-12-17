@@ -65,6 +65,32 @@
       margin-top:1rem; color:#00564c; font-weight:600;
       overflow-wrap:anywhere;
     }
+     #share-options {
+      min-width:0; margin:1.2rem 0 0; padding:0;
+      border:0; scroll-margin:5rem 0 1rem;
+    }
+    #share-options legend {
+      padding:0 0 .7rem; font-size:1.2rem; font-weight:700;
+    }
+    #share-options .choices {
+      display:grid; gap:1rem;
+      grid-template-columns:repeat(auto-fit,minmax(min(22rem,100%),1fr));
+    }
+    #share-options label {
+      display:flex; gap:.75rem; padding:1rem; cursor:pointer;
+      border:2px solid #c3d9e1; border-radius:1rem; background:white;
+    }
+    #share-options label:hover {border-color:#00796b}
+    #share-options label:has(:checked) {
+      background:#effbf7; border-color:#00796b;
+    }
+    #share-options input {
+      width:1.2rem; height:1.2rem; margin:.15rem 0 0;
+      flex:none; accent-color:#006b60;
+    }
+    #share-options small {
+      display:block; margin-top:.3rem; font-size:.95rem; color:#35556b;
+    }
   </style>
 </head>
 <body>
@@ -98,7 +124,26 @@
         <p class="muted">From the SMART Health IT test record • Synthetic data</p>
         <p id="order-status" role="status">Checking your orders…</p>
               <div id="order-list"></div>
-        <p id="selection-status" role="status"></p>
+              <p id="selection-status" role="status"></p>
+        <fieldset id="share-options" hidden disabled>
+          <legend>What would you like to share?</legend>
+          <div class="choices">
+            <label>
+              <input type="radio" name="shareMode" value="order" autocomplete="off">
+              <span>
+                <strong>Share order only</strong>
+                <small>Selected referral, name and date of birth. No phone number or address.</small>
+              </span>
+            </label>
+            <label>
+              <input type="radio" name="shareMode" value="intake" autocomplete="off">
+              <span>
+                <strong>Share order and intake information</strong>
+                <small>Selected referral, name and date of birth, plus phone number and address when available.</small>
+              </span>
+            </label>
+          </div>
+        </fieldset>
       </section>
 
             <div id="clinical">
@@ -250,7 +295,16 @@
             }
             notice.textContent = selectedReferral
               ? "Selected: " + title.textContent + " · Order " + order.id + ". Nothing has been shared."
-              : "Selection cleared. Nothing has been shared.";
+                    : "Selection cleared. Nothing has been shared.";
+            const choices = document.getElementById("share-options");
+            choices.querySelectorAll("input").forEach(input => {
+              input.checked = false;
+            });
+            choices.disabled = !selectedReferral;
+            choices.hidden = !selectedReferral;
+            if (selectedReferral) {
+              choices.scrollIntoView({block: "nearest"});
+            }
           };
           card.append(pick);
           return card;
