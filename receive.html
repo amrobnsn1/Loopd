@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Loopd | Referral check</title>
+  <style>
+    * {box-sizing:border-box}
+    body {margin:2rem auto;padding:0 1rem;max-width:40rem;background:#f5f8fb;
+      color:#123b5d;font:1rem/1.5 system-ui,sans-serif}
+    main {background:white;border:1px solid #cadbe1;border-radius:1rem;overflow:hidden}
+    header {background:#103856;color:white;padding:1.25rem}
+    header b {color:#64e7d0;font-size:1.4rem}
+    h1 {font-size:1.55rem;margin:.5rem 0}
+    h2 {font-size:1.25rem;margin:.5rem 0}
+    section {padding:1.25rem;overflow-wrap:anywhere}
+    button {padding:.85rem 1rem;width:100%;font:inherit;font-weight:650;cursor:pointer;
+      border:0;border-radius:.7rem;background:#006b60;color:white}
+    button:focus-visible {outline:3px solid #124fb0;outline-offset:3px}
+    dt {font-weight:650;color:#006457;margin-top:.7rem}
+    dd {margin:0;border-bottom:1px solid #cadbe1;padding-bottom:.6rem}
+  </style>
+</head>
+<body>
+<main>
+  <header><b>Loopd</b> · Synthetic data<h1>Referral check</h1></header>
+  <section>
+    <p id="status" role="status">Scan a Loopd QR code to open a referral.</p>
+    <button type="button" id="read" hidden>Open referral</button>
+    <div id="record"></div>
+    <p>Read-only demo. This page cannot verify who issued the order or update a medical record.</p>
+  </section>
+</main>
+<script>
+  const statusLine = document.getElementById("status");
+  const button = document.getElementById("read");
+  const record = document.getElementById("record");
+  let fragment = location.hash;
+  history.replaceState(null, "", location.pathname);
+  if (fragment) {
+    statusLine.textContent = "Open this link only if you trust the person showing you the code.";
+    button.hidden = false;
+  }
+  function verify(ok) { if (!ok) throw Error(); }
+  function nowSeconds() { return Math.floor(Date.now()/1000); }
+  function display(b) {
+    const mode = b.meta?.tag?.[0];
+    verify(b.resourceType === "Bundle" && b.type === "collection" && b.entry.length === 2);
+    verify(mode.system === "https://amrobnsn1.github.io/Loopd/share-mode" &&
+      ["order","intake"].includes(mode.code));
+    const [p,r] = b.entry.map(item => item.resource);
+    verify(p.resourceType === "Patient" && typeof p.name[0].text === "string" &&
+      p.name[0].text.trim() && /^\d{4}-\d\d-\d\d$/.test(p.birthDate));
+    verify(r.resourceType === "ServiceRequest" && r.id && r.status === "active" &&
+      r.intent === "order" && !r.doNotPerform && r.code.text &&
+      r.meta.source === "https://launch.smarthealthit.org" &&
+      b.entry[0].fullUrl.startsWith("urn:uuid:") && r.subject.reference === b.entry[0].fullUrl);
+    const coding = r.code.coding[0];
+    verify(coding.code === "183524004" && /^https?:\/\/snomed\.info\/sct$/.test(coding.system));
+    const intake = mode.code === "intake";
+    if (!intake) verify(!p.telecom && !p.address);
+    const title = document.createElement("h2");
+    title.textContent = intake ? "Order and intake information" : "Order only";
+    const dl = document.createElement("dl");
+    function field(label,value) {
+      verify(value == null || typeof value === "string");
+      const term = document.createElement("dt");
+      term.textContent = label;
+      const item = document.createElement("dd");
+      item.textContent = value || "Unavailable";
+      dl.append(term,item);
+    }
+    field("Patient",p.name[0].text);
+    field("Date of birth",p.birthDate);
+    if (intake) {
+      if (p.telecom) verify(p.telecom.length === 1 && p.telecom[0].system === "phone");
+      field("Phone",p.telecom?.[0].value);
+      const a = p.address?.[0];
+      field("Address",a && [a.text || a.line?.join(", "),a.city,a.state,a.postalCode,a.country].filter(Boolean).join(", "));
+    }
+    field("Referral",r.code.text);
+    field("SNOMED CT",coding.code);
+    field("Order ID",r.id);
+    field("Intent",r.intent);
+    field("Order date",r.authoredOn);
+    field("Status",r.status);
+    field("Priority",r.priority);
+    field("Source",r.meta.source);
+    const close = document.createElement("button");
+    close.textContent = "Clear this screen";
+    close.onclick = clearRecord;
+    record.replaceChildren(title,dl,close);
+  }
+  function clearRecord() {
+    fragment = "";
+    record.replaceChildren();
+    button.hidden = true;
+    statusLine.textContent = "Screen cleared. Scan a code to open a referral.";
+  }
+  window.addEventListener("pagehide",clearRecord);
+  window.addEventListener("hashchange", () => location.reload());
+
+  button.onclick = async () => {
+    button.disabled = true;
+    statusLine.textContent = "Checking the link…";
+    try {
+      verify(/^#shlink:\/[A-Za-z0-9_-]{1,1200}$/.test(fragment));
+      const jose = await import("https://cdn.jsdelivr.net/npm/jose@6.3.1/+esm");
+      const decode = bytes => new TextDecoder("utf-8",{fatal:true}).decode(bytes);
+      const link = JSON.parse(decode(jose.base64url.decode(fragment.slice(9))));
+      const {url,key,exp} = link;
+      verify(typeof url === "string" && typeof key === "string");
+      verify(/^https:\/\/api\.vaxx\.link\/api\/shl\/[A-Za-z0-9_-]{43}$/.test(url));
+      verify(/^[A-Za-z0-9_-]{43}$/.test(key) && Number.isSafeInteger(exp) &&
+        exp > nowSeconds() && (link.v ?? 1) === 1 && !link.flag);
+      const options = {credentials:"omit", cache:"no-store", redirect:"error",
+        referrerPolicy:"no-referrer",signal:AbortSignal.timeout(15000)};
+      const reply = await fetch(url, {...options,method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({recipient:"Loopd demo",embeddedLengthMax:50000})});
+      verify(reply.ok);
+      const {files} = await reply.json();
+      verify(Array.isArray(files) && files.length === 1 &&
+        files[0].contentType.split(";")[0] === "application/fhir+json");
+      let token = files[0].embedded;
+      if (!token) {
+        const loc = new URL(files[0].location);
+        verify(loc.href.startsWith(url + "/file/") && !loc.hash);
+        const file = await fetch(loc.href,options);
+        verify(file.ok);
+        token = await file.text();
+      }
+      verify(typeof token === "string" && token.length <= 50000);
+      const result = await jose.compactDecrypt(token,jose.base64url.decode(key),{
+        keyManagementAlgorithms:["dir"],contentEncryptionAlgorithms:["A256GCM"]});
+      verify(result.protectedHeader.cty === "application/fhir+json" && exp > nowSeconds() && fragment);
+      display(JSON.parse(decode(result.plaintext)));
+      fragment = "";
+      button.hidden = true;
+      statusLine.textContent = "Referral decrypted on this device.";
+    } catch {
+      clearRecord();
+      statusLine.textContent = "Could not open this referral. The link may be invalid, expired or unavailable. Ask for a new code.";
+    }
+  };
+</script>
+</body>
+</html>
