@@ -6,6 +6,7 @@
   <title>Loopd | My referrals and results</title>
 <link rel="stylesheet" href="dashboard.css">
 <script src="dashboard.js"></script>
+<script src="preview.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
@@ -91,6 +92,26 @@
     #share-options small {
       display:block; margin-top:.3rem; font-size:.95rem; color:#35556b;
     }
+    #orders #share-preview {
+      margin-top:1rem; border-left-color:#00796b;
+      scroll-margin:2rem; background:white;
+    }
+    #orders #share-preview dl {
+      margin:1rem 0; gap:.55rem 1rem;
+    }
+    @media (min-width:64rem) {
+      #orders #share-preview dl {
+        grid-template-columns:7rem 1fr 7rem 1fr;
+      }
+    }
+    #share-preview summary {
+      color:#006457; font-weight:650; cursor:pointer; padding:.7rem 0;
+      border-top:1px solid #c3d9e1;
+    }
+    #preview-data {
+      white-space:pre-wrap; overflow-wrap:anywhere; padding:1rem;
+      background:#f2f7fa; border-radius:.6rem;
+    }
   </style>
 </head>
 <body>
@@ -143,7 +164,8 @@
               </span>
             </label>
           </div>
-        </fieldset>
+               </fieldset>
+        <article id="share-preview" aria-label="Sharing preview" hidden></article>
       </section>
 
             <div id="clinical">
@@ -193,7 +215,7 @@
         }
         const data = await loadSummary(client, patient);
         showSummary(data);
-        await loadOrders(client);
+              await loadOrders(client, patient);
       })
       .catch(function (error) {
         if (cameBackFromAuth) showError({ message: "Could not finish sign-in or load the patient. Please restart from Sign in." });
@@ -214,7 +236,7 @@
     }
     // Loopd: read only the orders for the patient selected at SMART sign-in.
     // These orders never enter the starter summary or its QR code.
-    async function loadOrders(client) {
+        async function loadOrders(client, patient) {
       const status = document.getElementById("order-status");
       const list = document.getElementById("order-list");
       const id = client.patient.id;
@@ -296,7 +318,8 @@
             notice.textContent = selectedReferral
               ? "Selected: " + title.textContent + " · Order " + order.id + ". Nothing has been shared."
                     : "Selection cleared. Nothing has been shared.";
-            const choices = document.getElementById("share-options");
+                       const choices = document.getElementById("share-options");
+            bindPreview(choices, patient, selectedReferral, base);
             choices.querySelectorAll("input").forEach(input => {
               input.checked = false;
             });
