@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="dashboard.css">
 <script src="dashboard.js"></script>
 <script src="preview.js"></script>
+  <script src="share.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
@@ -316,8 +317,8 @@
               button.closest("article").classList.toggle("chosen", on);
             }
             notice.textContent = selectedReferral
-              ? "Selected: " + title.textContent + " · Order " + order.id + ". Nothing has been shared."
-                    : "Selection cleared. Nothing has been shared.";
+  ? "Selected: " + title.textContent + " · Order " + order.id + "."
+  : "Selection cleared. Earlier links may still work.";
                        const choices = document.getElementById("share-options");
             bindPreview(choices, patient, selectedReferral, base);
             choices.querySelectorAll("input").forEach(input => {
