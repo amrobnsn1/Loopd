@@ -5,27 +5,54 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex">
-  <title>Loopd | Referral check</title>
+    <title>Loopd | Referral intake</title>
   <style>
     * {box-sizing:border-box}
-    body {margin:2rem auto;padding:0 1rem;max-width:40rem;background:#f5f8fb;
-      color:#123b5d;font:1rem/1.5 system-ui,sans-serif}
-    main {background:white;border:1px solid #cadbe1;border-radius:1rem;overflow:hidden}
-    header {background:#103856;color:white;padding:1.25rem}
-    header b {color:#64e7d0;font-size:1.4rem}
-    h1 {font-size:1.55rem;margin:.5rem 0}
-    h2 {font-size:1.25rem;margin:.5rem 0}
-    section {padding:1.25rem;overflow-wrap:anywhere}
-    button {padding:.85rem 1rem;width:100%;font:inherit;font-weight:650;cursor:pointer;
-      border:0;border-radius:.7rem;background:#006b60;color:white}
-    button:focus-visible {outline:3px solid #124fb0;outline-offset:3px}
-    dt {font-weight:650;color:#006457;margin-top:.7rem}
-    dd {margin:0;border-bottom:1px solid #cadbe1;padding-bottom:.6rem}
+    body {margin:0 auto;padding:clamp(.6rem,3vw,2rem);max-width:58rem;
+      font:1rem/1.45 system-ui,sans-serif;color:#103856;background:#f1f6f9}
+    main {background:white;border:1px solid #d1e1e9;border-radius:1.2rem;overflow:hidden}
+    header,section {padding:clamp(1rem,3vw,1.8rem);overflow-wrap:anywhere}
+    header {background:#103856;color:white;display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+    header span {background:#205267;border-radius:2rem;padding:.35rem .75rem;font-size:.85rem}
+    h1 {font-size:1.4rem;margin:0 auto 0 0}
+    #status {margin:0 0 1rem;color:#006458;font-weight:600}
+    article {background:#edfaf7;padding:1rem;border-left:4px solid #00796b;border-radius:.75rem}
+    article b {color:#006458;font-size:.9rem}
+    h2 {margin:.25rem 0;font-size:1.3rem;line-height:1.25}
+    summary {cursor:pointer;color:#006458;font-weight:650;padding:.75rem 0 .4rem}
+    h3 {margin:1.2rem 0 .6rem;font-size:1.1rem}
+    .grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+    .wide {grid-column:1/-1}
+    label {font-size:.9rem;font-weight:600;color:#35556b}
+    textarea {display:block;resize:none;field-sizing:content;min-height:2.8rem;
+      width:100%;margin-top:.22rem;background:#f7fafc;color:#103856;
+      border:1px solid #bcd1dc;border-radius:.55rem;padding:.6rem;font:400 1rem/1.4 system-ui}
+    textarea:placeholder-shown {background:#fff6e4}
+    textarea::placeholder {color:#824209;opacity:1}
+    button {width:100%;padding:.85rem;border:0;border-radius:.7rem;background:#006b60;
+      color:white;cursor:pointer;font:inherit;font-weight:650}
+    form button {margin-top:1.25rem}
+    :focus-visible {outline:3px solid #124fb0;outline-offset:2px}
+    section>p:last-child {font-size:.88rem;color:#446175;margin:1rem 0 0}
+    @media(max-width:34rem){h1{order:3;width:100%}header span{margin-left:auto}}
+    @media(max-width:22rem){.grid{grid-template-columns:1fr}}
+    @media(min-width:44rem){
+      .address {grid-template-columns:repeat(4,minmax(0,1fr))}
+      .patient {grid-template-columns:2fr 1fr 1fr}
+      .patient .wide {grid-column:auto}
+    }
   </style>
 </head>
 <body>
 <main>
-  <header><b>Loopd</b> · Synthetic data<h1>Referral check</h1></header>
+  <header>
+    <svg role="img" aria-label="Loopd" viewBox="0 0 133 49" width="100" fill="none" stroke="white" stroke-width="6.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4.5 5.5V34H17.7"/>
+      <path stroke="#64e7d0" d="M47.4 23.8C42.1 16.2 39.5 13.5 34.3 13.5a10.3 10.3 0 1 0 0 20.6c10.4 0 15.8-20.6 26.2-20.6a10.3 10.3 0 1 1 0 20.6c-5.2 0-7.8-2.7-13.1-10.3Z"/>
+      <path d="M79.3 44.5V23.8a10.3 10.3 0 1 1 10.3 10.3c-5.7 0-10.3-4.6-10.3-10.3M128.5 5.5v18.3a10.3 10.3 0 1 1-10.3-10.3c5.7 0 10.3 4.6 10.3 10.3"/>
+    </svg>
+    <h1>Referral intake</h1><span>Synthetic data</span>
+  </header>
   <section>
     <p id="status" role="status">Scan a Loopd QR code to open a referral.</p>
     <button type="button" id="read" hidden>Open referral</button>
@@ -61,37 +88,69 @@
     verify(coding.code === "183524004" && /^https?:\/\/snomed\.info\/sct$/.test(coding.system));
     const intake = mode.code === "intake";
     if (!intake) verify(!p.telecom && !p.address);
-    const title = document.createElement("h2");
-    title.textContent = intake ? "Order and intake information" : "Order only";
-    const dl = document.createElement("dl");
-    function field(label,value) {
-      verify(value == null || typeof value === "string");
-      const term = document.createElement("dt");
-      term.textContent = label;
-      const item = document.createElement("dd");
-      item.textContent = value || "Unavailable";
-      dl.append(term,item);
+       function put(parent, tag, text) {
+      const el = document.createElement(tag);
+      el.textContent = text ?? "";
+      parent.append(el);
+      return el;
     }
-    field("Patient",p.name[0].text);
-    field("Date of birth",p.birthDate);
+    for (const value of [r.code.text, r.id, r.priority, r.authoredOn]) {
+      verify(value == null || typeof value === "string");
+    }
+    const form = document.createElement("form");
+    form.autocomplete = "off";
+    form.onsubmit = event => event.preventDefault();
+    const card = put(form, "article");
+    put(card, "b", intake ? "Order and intake information" : "Order only");
+    put(card, "h2", r.code.text);
+    put(card, "div", "Order " + r.id + " · " + (r.authoredOn || "Date unavailable"));
+    put(card, "div", "Status: " + r.status + " · Priority: " + (r.priority || "Unavailable"));
+    const details = put(card, "details");
+    put(details, "summary", "Order details");
+    put(details, "div", "Intent · " + r.intent);
+    put(details, "div", "SNOMED CT · " + coding.code);
+    put(details, "div", "Source · " + r.meta.source);
+
+    function field(group, name, value, wide = false) {
+      verify(value == null || typeof value === "string");
+      const label = put(group, "label", name);
+      if (wide) label.className = "wide";
+      const input = put(label, "textarea");
+      input.rows = 1;
+      input.readOnly = true;
+      input.value = value?.trim() || "";
+      if (!input.value) {
+        input.placeholder = "Unavailable";
+        input.setAttribute("aria-label", name + " unavailable");
+      }
+    }
+    put(form, "h3", "Patient information");
+    const person = put(form, "div");
+    person.className = intake ? "grid patient" : "grid";
+    field(person, "Full name", p.name[0].text, intake);
+    field(person, "Date of birth", p.birthDate);
     if (intake) {
       if (p.telecom) verify(p.telecom.length === 1 && p.telecom[0].system === "phone");
-      field("Phone",p.telecom?.[0].value);
+      field(person, "Phone", p.telecom?.[0].value);
+      put(form, "h3", "Address");
+      const address = put(form, "div");
+      address.className = "grid address";
+      if (p.address) verify(Array.isArray(p.address) && p.address.length === 1);
       const a = p.address?.[0];
-      field("Address",a && [a.text || a.line?.join(", "),a.city,a.state,a.postalCode,a.country].filter(Boolean).join(", "));
+      if (a?.line) verify(Array.isArray(a.line) && a.line.every(x => typeof x === "string"));
+      field(address, a?.text ? "Address as recorded" : "Street address",
+        a?.text || a?.line?.join(", "), true);
+      field(address, "City", a?.city);
+      field(address, "State / region", a?.state);
+      field(address, "Postal code", a?.postalCode);
+      field(address, "Country", a?.country);
+    } else {
+      put(form, "p", "The patient chose to share the order without contact details.");
     }
-    field("Referral",r.code.text);
-    field("SNOMED CT",coding.code);
-    field("Order ID",r.id);
-    field("Intent",r.intent);
-    field("Order date",r.authoredOn);
-    field("Status",r.status);
-    field("Priority",r.priority);
-    field("Source",r.meta.source);
-    const close = document.createElement("button");
-    close.textContent = "Clear this screen";
+    const close = put(form, "button", "Clear this screen");
+    close.type = "button";
     close.onclick = clearRecord;
-    record.replaceChildren(title,dl,close);
+    record.replaceChildren(form);
   }
   function clearRecord() {
     fragment = "";
