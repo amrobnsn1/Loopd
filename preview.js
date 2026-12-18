@@ -108,6 +108,34 @@ function bindPreview(choices, patient, order, base) {
       } else {
         const json = JSON.stringify(draft, null, 2);
         drawPreview(panel, json);
+               const check = add(panel, "button", "Check encryption");
+        check.type = "button";
+        check.className = "pick-referral";
+        const note = add(panel, "p");
+        note.setAttribute("role", "status");
+
+        check.onclick = async () => {
+          check.disabled = true;
+          note.textContent = "Checking this preview…";
+          try {
+            const jose = await import("https://cdn.jsdelivr.net/npm/jose@6.3.1/+esm");
+            const key = crypto.getRandomValues(new Uint8Array(32));
+            const bytes = new TextEncoder().encode(json);
+            const token = await new jose.CompactEncrypt(bytes)
+              .setProtectedHeader({alg:"dir", enc:"A256GCM", cty:"application/fhir+json"})
+              .encrypt(key);
+            const result = await jose.compactDecrypt(token, key);
+            if (!check.isConnected) return;
+            if (new TextDecoder().decode(result.plaintext) !== json) throw Error();
+            check.textContent = "✓ Encryption verified";
+            note.textContent = "Exact match. No referral data was uploaded.";
+            if (typeof offerQr === "function") offerQr(panel, json, key, token);
+          } catch {
+            check.disabled = false;
+            check.textContent = "Check encryption";
+            note.textContent = "Check failed. Refresh Loopd and try again.";
+          }
+        }; 
       }
     } catch {
       panel.textContent = "Preview unavailable. Nothing has been shared.";
