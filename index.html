@@ -8,8 +8,6 @@
 <script src="dashboard.js"></script>
 <script src="preview.js"></script>
   <script src="share.js"></script>
-<script src="progress.js"></script>
-  <script src="practice.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
@@ -116,6 +114,13 @@
       background:#f2f7fa; border-radius:.6rem;
     }
   </style>
+  <link rel="stylesheet" href="workflow.css">
+  <script src="appointments.js"></script>
+  <script src="reports.js"></script>
+  <script src="workflow.js"></script>
+  <script src="records.js"></script>
+  <script src="progress.js"></script>
+  <script src="practice.js"></script>
 </head>
 <body>
   <main>
@@ -218,7 +223,7 @@
         }
         const data = await loadSummary(client, patient);
         showSummary(data);
-              await loadOrders(client, patient);
+                   await loadOrders(client, patient, data.results);
       })
       .catch(function (error) {
         if (cameBackFromAuth) showError({ message: "Could not finish sign-in or load the patient. Please restart from Sign in." });
@@ -239,7 +244,7 @@
     }
     // Loopd: read only the orders for the patient selected at SMART sign-in.
     // These orders never enter the starter summary or its QR code.
-        async function loadOrders(client, patient) {
+       async function loadOrders(client, patient, observations) {
       const status = document.getElementById("order-status");
       const list = document.getElementById("order-list");
       const id = client.patient.id;
@@ -333,7 +338,7 @@
             }
           };
           card.append(pick);
-          if (typeof addProgress === "function") addProgress(card, client, order, base);
+                   if (typeof addProgress === "function") addProgress(card, client, order, base, observations);
           return card;
         }));
         if (!list.querySelector(".pick-referral")) {

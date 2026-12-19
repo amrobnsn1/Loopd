@@ -42,6 +42,10 @@
       .patient .wide {grid-column:auto}
     }
   </style>
+  <link rel="stylesheet" href="workflow.css">
+  <script src="appointments.js"></script>
+  <script src="reports.js"></script>
+  <script src="workflow.js"></script>
   <script src="practice.js"></script>
 </head>
 <body>
@@ -152,7 +156,7 @@
     close.type = "button";
     close.onclick = clearRecord;
     record.replaceChildren(form);
-    if (typeof LoopdPractice !== "undefined") LoopdPractice.office(form, b.entry[1].fullUrl, "clinic");
+     if (typeof LoopdPractice !== "undefined") LoopdPractice.office(record, b.entry[1].fullUrl, "clinic");
   }
   function clearRecord() {
     fragment = "";
