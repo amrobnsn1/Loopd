@@ -8,6 +8,7 @@
 <script src="dashboard.js"></script>
 <script src="preview.js"></script>
   <script src="share.js"></script>
+<script src="progress.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
@@ -331,6 +332,7 @@
             }
           };
           card.append(pick);
+          if (typeof addProgress === "function") addProgress(card, client, order, base);
           return card;
         }));
         if (!list.querySelector(".pick-referral")) {
