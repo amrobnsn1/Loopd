@@ -27,9 +27,8 @@ const LoopdProgress = (() => {
       el(content, "small", [label, date].filter(Boolean).join(" · "));
     }
     list.replaceChildren();
-    const authored = order.authoredOn;
-    const created = authored?.includes("T") && Number.isFinite(Date.parse(authored))
-      ? stamp(authored) : day(authored);
+        // Preserve the original FHIR referral calendar date.
+    const created = day(order.authoredOn);
     item("Referral created", "done", "SMART sandbox", created);
         const steps = ["received", "accepted", "booked", "visit", "finalized", "sent", "confirmed", "reviewed", "closed"];
     const events = state?.events || [];
