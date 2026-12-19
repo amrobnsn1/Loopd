@@ -137,7 +137,7 @@ function reading(r) {
     const records = new Map(), seen = new Set();
     let page = new URL(type + "?patient=" + encodeURIComponent(id) + "&_count=100", base);
     while (page) {
-      if (page.origin !== base.origin || !page.pathname.startsWith(base.pathname)
+           if (page.origin !== base.origin || !(page.pathname + "/").startsWith(base.pathname)
           || seen.has(page.href) || seen.size >= 100) return null;
       seen.add(page.href);
       const b = await client.request(page.href, {pageLimit:1});
