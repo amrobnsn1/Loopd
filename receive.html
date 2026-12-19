@@ -42,6 +42,7 @@
       .patient .wide {grid-column:auto}
     }
   </style>
+  <script src="practice.js"></script>
 </head>
 <body>
 <main>
@@ -151,6 +152,7 @@
     close.type = "button";
     close.onclick = clearRecord;
     record.replaceChildren(form);
+    if (typeof LoopdPractice !== "undefined") LoopdPractice.office(form, b.entry[1].fullUrl, "clinic");
   }
   function clearRecord() {
     fragment = "";
