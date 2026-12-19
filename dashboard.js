@@ -115,7 +115,19 @@ function reading(r) {
     for (const g of view.slice(0, all ? list.length : 6)) {
       const x = g[0];
       const d = add(panel, "details");
-      const s = add(d, "summary", names[loincCode(x.r)] || x.name);
+            const codings = x.r.code?.coding || [];
+      const testCode = loincCode(x.r) || codings.find(c => c.code)?.code;
+
+      const testName = names[loincCode(x.r)] ||
+        [x.r.code?.text, ...codings.map(c => c.display)]
+          .map(value => value?.trim())
+          .find(value => value && !/^\d+$/.test(value));
+
+      const s = add(d, "summary", testName || "Test name unavailable");
+
+      if (!testName && testCode) {
+        add(s, "small", "Code " + testCode);
+      }
       add(s, "strong", reading(x.r));
       add(s, "small", day(x.date));
       add(s, "small", "History · " + g.length).className = "history";
