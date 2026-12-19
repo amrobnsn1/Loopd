@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Loopd | Referring office demo</title>
+  <style>
+    body {margin:2rem auto;padding:0 1rem;max-width:38rem;color:#103856;font:1rem/1.5 system-ui}
+    h1 {background:#103856;color:white;padding:1rem;border-radius:1rem;font-size:1.4rem}
+    :focus-visible {outline:3px solid #124fb0;outline-offset:3px}
+  </style>
+  <script src="practice.js"></script>
+</head>
+<body>
+  <h1>Loopd · Referring office</h1>
+  <main id="demo"></main>
+  <p>Training only. This page does not identify a clinician or submit a quality measure.</p>
+  <script>
+    const id = location.hash.slice(1);
+    history.replaceState(null,"",location.pathname);
+    const portal = document.getElementById("demo");
+    if (typeof LoopdPractice !== "undefined") LoopdPractice.office(portal,id,"referrer");
+    if (!portal.childElementCount) portal.textContent = "Open this page from a running practice session.";
+  </script>
+</body>
+</html>
