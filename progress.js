@@ -1,79 +1,102 @@
-// Read-only R4 search. Use only records linked to both the patient and this order.
-function addProgress(card, client, order, base) {
-  const panel = add(card, "details");
-  panel.style.cssText = "margin:1rem 0 0;border-top:1px solid #c3d9e1";
-  const title = add(panel, "summary", "Referral progress");
-  title.style.cssText = "padding:.8rem 0;color:#006457;font-weight:700;cursor:pointer";
-  add(panel, "p", "Source · SMART sandbox. Only directly linked records are shown.");
-  const rows = add(panel, "div");
-  const note = add(panel, "p");
-  note.setAttribute("role", "status");
-  const refresh = add(panel, "button", "Check for updates");
-  refresh.type = "button";
-  refresh.style.cssText = "border:1px solid #006b60;border-radius:.6rem;background:white;color:#006457;width:100%;padding:.7rem;cursor:pointer";
-  const patient = client.patient.id;
-  const target = "ServiceRequest/" + order.id;
-  const types = [
-    ["Task", "Referral tasks", "for"],
-    ["Appointment", "Appointments", "participant"],
-    ["Encounter", "Visits", "subject"],
-    ["DiagnosticReport", "Diagnostic reports", "subject"],
-    ["Communication", "Messages", "subject"]
-  ];
-  function matches(ref, path) {
-    return ref === path || ref === new URL(path, base).href;
+// Renders the patient-facing referral status, appointment card, reports, and timeline.
+window.LoopdProgress = (() => {
+  const stepLabels = {
+    received: "Facility acknowledged referral",
+    accepted: "Referral accepted by specialist clinic",
+    info: "Additional information requested",
+    declined: "Referral declined",
+    booked: "Appointment scheduled",
+    rescheduled: "Appointment rescheduled",
+    cancelled: "Appointment cancelled",
+    missed: "Appointment marked as no-show",
+    visit: "Specialist visit completed",
+    diagnostic: "Diagnostic test result added",
+    finalized: "Specialist consultation report finalized",
+    sent: "Report sent to referring provider",
+    confirmed: "Referring provider confirmed receipt",
+    reviewed: "Referring provider reviewed report",
+    closed: "Referral closed"
+  };
+
+  function badgeClass(stage) {
+    if (["booked", "closed"].includes(stage)) return "loopd-status-badge is-good";
+    if (["declined", "cancelled", "missed"].includes(stage)) return "loopd-status-badge is-alert";
+    return "loopd-status-badge";
   }
-  const belongs = ref => matches(ref?.reference, "Patient/" + patient);
-    async function read(type, field) {
-    const param = type === "Task" ? "focus" : "based-on";
-    const query = new URLSearchParams({
-      patient, [param]:target, _count: "20",
-      _elements: "status," + field + ",focus,basedOn"
+
+  function renderAppointment(container, appt) {
+    if (!appt) return;
+    const box = LoopdFlow.el(container, "div", null, "loopd-card-box");
+    LoopdFlow.el(box, "h4", "Scheduled Appointment");
+    LoopdFlow.el(box, "p", `${LoopdAppointments.formatDateTime(appt)} (${appt.modality})`);
+    LoopdFlow.el(box, "p", `Provider: ${appt.provider} — ${appt.location}`);
+    if (appt.notes) LoopdFlow.el(box, "p", `Notes: ${appt.notes}`);
+
+    const link = LoopdFlow.el(box, "a", "Add to Calendar (.ics)");
+    link.href = LoopdAppointments.toICS(appt);
+    link.download = "loopd-appointment.ics";
+  }
+
+  function renderDiagnostics(container, diagnostics) {
+    if (!Array.isArray(diagnostics) || diagnostics.length === 0) return;
+    const box = LoopdFlow.el(container, "div", null, "loopd-card-box");
+    LoopdFlow.el(box, "h4", "Diagnostic Results");
+    diagnostics.forEach((item) => {
+      LoopdFlow.el(
+        box,
+        "p",
+        `[${item.type}] ${item.name} (${item.date}): ${item.result}`
+      );
     });
-    const b = await client.request(type + "?" + query, {pageLimit:1});
-    if (b?.resourceType !== "Bundle" || b.type !== "searchset" ||
-        !Array.isArray(b.entry ?? []) || !Array.isArray(b.link ?? [])) throw Error();
-    const entries = b.entry ?? [];
-    const states = new Set();
-    let partial = b.link?.some(l => l.relation === "next") || b.total > entries.length;
-    for (const item of entries) {
-      const r = item.resource;
-      if (item.search?.mode === "include") continue;
-      if (r?.resourceType !== type || !r.status) throw Error();
-      const samePatient = type === "Appointment"
-        ? r.participant?.some(person => belongs(person.actor)) : belongs(r[field]);
-      const linked = type === "Task" ? matches(r.focus?.reference, target)
-        : r.basedOn?.some(ref => matches(ref.reference, target));
-      if (!samePatient || !linked || r.status === "entered-in-error") {
-        partial = true;
-        continue;
-      }
-      if (!/^[a-zA-Z-]{1,40}$/.test(r.status)) throw Error();
-      states.add(r.status);
+  }
+
+  function renderReport(container, report) {
+    if (!report) return;
+    const box = LoopdFlow.el(container, "div", null, "loopd-card-box");
+    LoopdFlow.el(box, "h4", "Specialist Consultation Report");
+    LoopdFlow.el(box, "p", `Author: ${report.author} • Date: ${report.date}`);
+    LoopdFlow.el(box, "p", `Assessment: ${report.assessment}`);
+    LoopdFlow.el(box, "p", `Plan: ${report.plan}`);
+  }
+
+  function render(container, state) {
+    if (!container || !state) return;
+    container.innerHTML = "";
+
+    const label = LoopdFlow.status[state.stage] || "Awaiting acknowledgment";
+    LoopdFlow.el(container, "span", label, badgeClass(state.stage));
+
+    renderAppointment(container, state.appointment);
+    renderDiagnostics(container, state.diagnostics);
+    renderReport(container, state.report);
+
+    const list = LoopdFlow.el(container, "ul", null, "loopd-timeline");
+    if (!state.events.length) {
+      const item = LoopdFlow.el(list, "li", null, "loopd-timeline-item");
+      LoopdFlow.el(item, "div", "Referral shared — awaiting receiving facility", "loopd-timeline-title");
+      return;
     }
-    if (partial) states.add("Incomplete results");
-    return [...states].join(" · ") || "No direct match";
+
+    state.events.forEach((ev) => {
+      const item = LoopdFlow.el(list, "li", null, "loopd-timeline-item");
+      const title = stepLabels[ev.step] || ev.step;
+      LoopdFlow.el(item, "div", title, "loopd-timeline-title");
+      const meta = ev.reason
+        ? `${LoopdFlow.stamp(ev.at)} • Reason: ${ev.reason}`
+        : LoopdFlow.stamp(ev.at);
+      LoopdFlow.el(item, "div", meta, "loopd-timeline-meta");
+    });
   }
-    async function check() {
-    if (refresh.disabled) return;
-    refresh.disabled = true;
-    note.textContent = "Checking this referral…";
-    rows.replaceChildren();
-    const dl = add(rows, "dl");
-    await Promise.all(types.map(async ([type, label, field]) => {
-      add(dl, "dt", label);
-      const cell = add(dl, "dd", "Checking…");
-      try {
-        if (!patient || !belongs(order.subject) || client.patient.id !== patient) throw Error();
-        cell.textContent = await read(type, field);
-      } catch (e) {
-        cell.textContent = [401,403].includes(e?.status ?? e?.statusCode)
-          ? "Access unavailable" : "Could not check";
-      }
-    }));
-    note.textContent = "Specialist report receipt is unconfirmed. Updates may exist outside this search.";
-    refresh.disabled = false;
+
+  function mount(targetId) {
+    const container = document.getElementById(targetId);
+    if (!container) return () => {};
+    render(container, LoopdPractice.load());
+    return LoopdPractice.subscribe((nextState) => render(container, nextState));
   }
-  panel.ontoggle = () => { if (panel.open && !rows.childElementCount) check(); };
-  refresh.onclick = check;
-}
+
+  return {
+    render,
+    mount
+  };
+})();
