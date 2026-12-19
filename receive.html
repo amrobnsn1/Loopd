@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex">
-    <title>Loopd | Referral intake</title>
+  <title>Loopd | Referral intake</title>
+  <link rel="stylesheet" href="workflow.css">
   <style>
     * {box-sizing:border-box}
     body {margin:0 auto;padding:clamp(.6rem,3vw,2rem);max-width:58rem;
@@ -32,6 +33,11 @@
     button {width:100%;padding:.85rem;border:0;border-radius:.7rem;background:#006b60;
       color:white;cursor:pointer;font:inherit;font-weight:650}
     form button {margin-top:1.25rem}
+    .clinic-btn {padding:.55rem .9rem;border:0;border-radius:.55rem;background:#006b60;
+      color:white;cursor:pointer;font:inherit;font-size:.9rem;font-weight:600;width:auto}
+    .clinic-btn.secondary {background:#205267}
+    .clinic-btn.danger {background:#a61d24}
+    .clinic-error {color:#a61d24;font-size:.88rem;font-weight:600;margin:.5rem 0 0}
     :focus-visible {outline:3px solid #124fb0;outline-offset:2px}
     section>p:last-child {font-size:.88rem;color:#446175;margin:1rem 0 0}
     @media(max-width:34rem){h1{order:3;width:100%}header span{margin-left:auto}}
@@ -42,10 +48,13 @@
       .patient .wide {grid-column:auto}
     }
   </style>
+  <script src="appointments.js"></script>
+  <script src="reports.js"></script>
+  <script src="workflow.js"></script>
   <script src="practice.js"></script>
+  <script src="progress.js"></script>
 </head>
-<body>
-<main>
+
   <header>
     <svg role="img" aria-label="Loopd" viewBox="0 0 133 49" width="100" fill="none" stroke="white" stroke-width="6.1" stroke-linecap="round" stroke-linejoin="round">
       <path d="M4.5 5.5V34H17.7"/>
@@ -58,6 +67,13 @@
     <p id="status" role="status">Scan a Loopd QR code to open a referral.</p>
     <button type="button" id="read" hidden>Open referral</button>
     <div id="record"></div>
+        <div id="clinic-panel" class="loopd-card-box" style="margin-top:1.5rem">
+      <h3>Specialist Clinic Actions</h3>
+      <div id="clinic-controls"></div>
+      <p id="clinic-error" class="clinic-error" role="alert"></p>
+      <div id="clinic-progress" style="margin-top:1rem"></div>
+    </div>
+
     <p>Read-only demo. This page cannot verify who issued the order or update a medical record.</p>
   </section>
 </main>
@@ -152,7 +168,7 @@
     close.type = "button";
     close.onclick = clearRecord;
     record.replaceChildren(form);
-    if (typeof LoopdPractice !== "undefined") LoopdPractice.office(form, b.entry[1].fullUrl, "clinic");
+   
   }
   function clearRecord() {
     fragment = "";
@@ -206,6 +222,197 @@
       statusLine.textContent = "Could not open this referral. The link may be invalid, expired or unavailable. Ask for a new code.";
     }
   };
+    // Specialist clinic workflow controls
+  (() => {
+    const controls = document.getElementById("clinic-controls");
+    const errBox = document.getElementById("clinic-error");
+    const progressBox = document.getElementById("clinic-progress");
+
+    function runStep(step, value = null) {
+      errBox.textContent = "";
+      const res = LoopdPractice.dispatch("clinic", step, value);
+      if (!res.ok) errBox.textContent = "Action could not be completed for the current referral stage.";
+    }
+
+    function renderAppointmentForm(parent, stepName, existing) {
+      const box = LoopdFlow.el(parent, "div", null, "loopd-card-box");
+      LoopdFlow.el(box, "h4", stepName === "rescheduled" ? "Reschedule Appointment" : "Schedule Appointment");
+      const grid = LoopdFlow.el(box, "div", null, "loopd-form-grid");
+
+      const dateIn = LoopdFlow.el(LoopdFlow.el(grid, "label", "Date"), "input");
+      dateIn.type = "date";
+      dateIn.value = existing?.date || "";
+
+      const timeIn = LoopdFlow.el(LoopdFlow.el(grid, "label", "Time"), "input");
+      timeIn.type = "time";
+      timeIn.value = existing?.time || "";
+
+      const modSel = LoopdFlow.el(LoopdFlow.el(grid, "label", "Visit Type"), "select");
+      LoopdAppointments.modalities.forEach((m) => {
+        const opt = LoopdFlow.el(modSel, "option", m);
+        opt.value = m;
+        if (existing?.modality === m) opt.selected = true;
+      });
+
+      const provIn = LoopdFlow.el(LoopdFlow.el(grid, "label", "Specialist / Clinic"), "input");
+      provIn.placeholder = "Dr. Jordan Lee — Cardiology";
+      provIn.value = existing?.provider || "";
+
+      const locIn = LoopdFlow.el(LoopdFlow.el(grid, "label", "Location or Video Link"), "input");
+      locIn.placeholder = "Suite 400 or telehealth URL";
+      locIn.value = existing?.location || "";
+
+      const noteIn = LoopdFlow.el(LoopdFlow.el(grid, "label", "Prep Notes (optional)"), "input");
+      noteIn.placeholder = "Bring medication list";
+      noteIn.value = existing?.notes || "";
+
+      const row = LoopdFlow.el(box, "div", null, "loopd-actions-row");
+      LoopdFlow.button(row, "Save Appointment", () => {
+        const appt = LoopdAppointments.build({
+          date: dateIn.value,
+          time: timeIn.value,
+          modality: modSel.value,
+          provider: provIn.value,
+          location: locIn.value,
+          notes: noteIn.value
+        });
+        const msg = LoopdAppointments.validate(appt);
+        if (msg) {
+          errBox.textContent = msg;
+          return;
+        }
+        runStep(stepName, appt);
+      }, "clinic-btn");
+    }
+
+    function renderDiagnosticForm(parent) {
+      const box = LoopdFlow.el(parent, "div", null, "loopd-card-box");
+      LoopdFlow.el(box, "h4", "Add Diagnostic Test Result");
+      const grid = LoopdFlow.el(box, "div", null, "loopd-form-grid");
+
+      const typeSel = LoopdFlow.el(LoopdFlow.el(grid, "label", "Category"), "select");
+      LoopdReports.diagnosticTypes.forEach((t) => {
+        const opt = LoopdFlow.el(typeSel, "option", t);
+        opt.value = t;
+      });
+
+      const nameIn = LoopdFlow.el(LoopdFlow.el(grid, "label", "Test Name"), "input");
+      nameIn.placeholder = "12-Lead ECG";
+
+      const dateIn = LoopdFlow.el(LoopdFlow.el(grid, "label", "Test Date"), "input");
+      dateIn.type = "date";
+
+      const resIn = LoopdFlow.el(LoopdFlow.el(grid, "label", "Result Summary"), "input");
+      resIn.placeholder = "Normal sinus rhythm";
+
+      const row = LoopdFlow.el(box, "div", null, "loopd-actions-row");
+      LoopdFlow.button(row, "Add Diagnostic Result", () => {
+        const diag = LoopdReports.buildDiagnostic({
+          type: typeSel.value,
+          name: nameIn.value,
+          date: dateIn.value,
+          result: resIn.value
+        });
+        if (!LoopdReports.validDiagnostic(diag)) {
+          errBox.textContent = "Fill in test category, name, date, and result summary.";
+          return;
+        }
+        runStep("diagnostic", diag);
+      }, "clinic-btn secondary");
+    }
+    function renderReportForm(parent) {
+      const box = LoopdFlow.el(parent, "div", null, "loopd-card-box");
+      LoopdFlow.el(box, "h4", "Finalize Specialist Consultation Report");
+      const grid = LoopdFlow.el(box, "div", null, "loopd-form-grid");
+
+      const authorIn = LoopdFlow.el(LoopdFlow.el(grid, "label", "Specialist Author"), "input");
+      authorIn.placeholder = "Dr. Jordan Lee, MD";
+
+      const dateIn = LoopdFlow.el(LoopdFlow.el(grid, "label", "Report Date"), "input");
+      dateIn.type = "date";
+
+      const assessIn = LoopdFlow.el(LoopdFlow.el(grid, "label", "Clinical Assessment"), "input");
+      assessIn.placeholder = "Stable findings; no acute intervention needed";
+
+      const planIn = LoopdFlow.el(LoopdFlow.el(grid, "label", "Recommended Plan"), "input");
+      planIn.placeholder = "Return to primary care for routine follow-up";
+
+      const row = LoopdFlow.el(box, "div", null, "loopd-actions-row");
+      LoopdFlow.button(row, "Finalize Report", () => {
+        const report = LoopdReports.buildSpecialist({
+          author: authorIn.value,
+          date: dateIn.value,
+          assessment: assessIn.value,
+          plan: planIn.value
+        });
+        if (!LoopdReports.validSpecialist(report)) {
+          errBox.textContent = "Enter specialist name, date, assessment, and plan.";
+          return;
+        }
+        runStep("finalized", report);
+      }, "clinic-btn");
+    }
+
+    function renderClinic(state) {
+      LoopdProgress.render(progressBox, state);
+      controls.innerHTML = "";
+      errBox.textContent = "";
+
+      const allowed = (LoopdFlow.actions[state.stage] || [])
+        .filter((s) => !LoopdFlow.byProvider.includes(s));
+
+      const row = LoopdFlow.el(controls, "div", null, "loopd-actions-row");
+
+      if (allowed.includes("received")) {
+        LoopdFlow.button(row, "Acknowledge Referral Receipt", () => runStep("received"), "clinic-btn");
+      }
+      if (allowed.includes("accepted")) {
+        LoopdFlow.button(row, "Accept Referral", () => runStep("accepted"), "clinic-btn");
+      }
+      if (allowed.includes("info")) {
+        LoopdFlow.button(row, "Request Additional Info", () => runStep("info"), "clinic-btn secondary");
+      }
+      if (allowed.includes("declined")) {
+        LoopdFlow.button(row, "Decline Referral", () => runStep("declined"), "clinic-btn danger");
+      }
+      if (allowed.includes("visit")) {
+        LoopdFlow.button(row, "Mark Visit Completed", () => runStep("visit"), "clinic-btn");
+      }
+      if (allowed.includes("cancelled")) {
+        LoopdFlow.button(row, "Cancel Appointment", () => {
+          const reason = window.prompt("Cancellation reason (optional):", "Patient requested cancellation");
+          if (reason !== null) runStep("cancelled", reason);
+        }, "clinic-btn danger");
+      }
+      if (allowed.includes("missed")) {
+        LoopdFlow.button(row, "Mark No-Show", () => runStep("missed"), "clinic-btn secondary");
+      }
+      if (allowed.includes("sent")) {
+        LoopdFlow.button(row, "Send Report to Referring Provider", () => runStep("sent"), "clinic-btn");
+      }
+
+      if (allowed.includes("booked")) {
+        renderAppointmentForm(controls, "booked", null);
+      } else if (allowed.includes("rescheduled")) {
+        renderAppointmentForm(controls, "rescheduled", state.appointment);
+      }
+
+      if (allowed.includes("finalized")) {
+        renderReportForm(controls);
+      }
+
+      if (LoopdFlow.canAddTest(state.stage)) {
+        renderDiagnosticForm(controls);
+      }
+
+      if (!allowed.length && !LoopdFlow.canAddTest(state.stage)) {
+        LoopdFlow.el(controls, "p", "No clinic actions available at this stage.");
+      }
+    }
+
+    renderClinic(LoopdPractice.load());
+    LoopdPractice.subscribe(renderClinic);
+  })();
 </script>
 </body>
 </html>
