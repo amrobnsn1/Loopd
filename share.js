@@ -114,6 +114,7 @@ function offerQr(panel, preview, key, token) {
         }
       };
       output.hidden = false;
+      if (typeof LoopdPractice !== "undefined") LoopdPractice.watch(output, preview, exp);
       output.scrollIntoView({block:"nearest"});
     } catch {
       output.replaceChildren();
