@@ -1,0 +1,145 @@
+/* Referral cards and both practice offices share the Loopd palette. */
+.flow-progress, .flow-office, .flow-provider {
+  --ink:#103856; --teal:#006b60; --edge:#c5dce5; --sub:#435f74;
+  --amber:#854908; --red:#9f2929; --green:#0a7652;
+  min-width:0; overflow-wrap:anywhere; line-height:1.5; color:var(--ink);
+}
+.flow-progress *, .flow-office *, .flow-provider * {box-sizing:border-box; min-width:0}
+.flow-progress [hidden], .flow-office [hidden], .flow-office[hidden] {display:none!important}
+.flow-progress summary, .flow-office summary {
+  cursor:pointer; font-weight:650; color:var(--teal); padding:.75rem 0;
+}
+.flow-progress summary:hover, .flow-office summary:hover {color:#00453d;text-decoration:underline}
+.flow-progress :focus-visible, .flow-office :focus-visible {outline:3px solid #1656b0; outline-offset:3px}
+#order-list {align-items:start}
+#order-list > article:has(.flow-progress[open]) {grid-column:1/-1}
+.flow-progress {border-top:1px solid var(--edge);margin-top:1rem;background:white;border-radius:0 0 .6rem .6rem}
+.chosen .flow-progress {padding:0 .85rem;border:1px solid var(--edge);border-radius:.75rem}
+.flow-progress > summary {
+  display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;list-style:none;font-size:1.06rem;
+}
+.flow-progress > summary::-webkit-details-marker {display:none}
+.flow-progress > summary::before {
+  content:"";width:.46rem;height:.46rem;border:solid currentColor;border-width:0 2px 2px 0;
+  transform:rotate(-45deg);margin:0 .18rem .05rem .1rem;
+}
+.flow-progress[open] > summary::before {transform:rotate(45deg);margin-bottom:.3rem}
+.flow-status {
+  font-size:.85rem;font-weight:650;line-height:1.35;padding:.38rem .72rem;background:#eaf4fc;
+  color:#224b6a;margin-left:auto;border-radius:1.25rem;
+}
+.flow-status.waiting {background:#fff2d6;color:var(--amber)}
+.flow-status.done {background:#ddf6ec;color:#07593e}
+.flow-status.stopped {background:#ffebeb;color:var(--red)}
+.flow-columns {display:grid;gap:1.35rem;padding:.8rem 0 1rem;border-top:1px solid var(--edge)}
+.flow-columns h4 {font-size:1.1rem; margin:0 0 .6rem;letter-spacing:-.015em}
+.flow-source, .flow-note, .flow-empty, .flow-step small, .flow-history small {
+  display:block;font-size:.91rem;color:var(--sub);font-weight:400;
+}
+.flow-source {font-size:.86rem;font-weight:650;letter-spacing:.01em;color:#155773}
+.flow-timeline {list-style:none;margin:1.2rem 0 0;padding:0}
+.flow-step {display:flex;gap:.8rem;position:relative;min-height:3.85rem;padding-bottom:.85rem}
+.flow-step:last-child {min-height:auto;padding:0}
+.flow-step:not(:last-child)::before {
+  content:"";position:absolute;top:1.65rem;bottom:0;left:.78rem;width:2px;background:#d8e4e9;
+}
+.flow-step.done::before {background:#8dd5bd}
+.flow-point {
+  z-index:1;display:grid;place-items:center;flex:0 0 1.7rem;height:1.7rem;border-radius:100%;
+  background:#eef2f5;border:2px solid #93a5b2;color:white;font-weight:800;line-height:1;font-size:1.06rem;
+}
+.flow-step.done .flow-point {background:var(--green);border-color:var(--green)}
+.flow-step.waiting .flow-point {color:#643000;background:#ffe4a3;border-color:#ba6b08}
+.flow-step.waiting strong {color:var(--amber)}
+.flow-step.stopped .flow-point {background:var(--red);border-color:var(--red)}
+.flow-step.stopped strong {color:var(--red)}
+.flow-step.pending strong {font-weight:550;color:#496176}
+.flow-step strong {line-height:1.4}
+.flow-sections > :not([hidden]) + * {border-top:1px solid var(--edge);margin-top:1.1rem;padding-top:1.1rem}
+.flow-slot {background:#edf9f6;padding:1rem 1.1rem;border-radius:.85rem;border:1px solid #b7e2d7}
+.flow-slot > strong {font-size:1.1rem;display:block;margin:.2rem 0 .35rem}
+#orders .flow-slot .flow-message {border-top:1px solid #b7e2d7;margin:.75rem 0 0;padding:.6rem 0 0;white-space:pre-line}
+.flow-slot .flow-note {margin-top:.65rem}
+.flow-history ol {padding-left:1.2rem;margin:0}
+.flow-history li {margin:0 0 .6rem}
+.flow-diagnostics.has-practice .flow-empty,
+.flow-diagnostics.has-practice div:has(> div > .flow-empty) {display:none}
+.flow-sections > details.flow-clinical {padding-top:0}
+.flow-clinical[open] > summary {margin-bottom:.4rem}
+#orders .flow-clinical dl {grid-template-columns:minmax(7.5rem, .95fr) minmax(0,1.2fr);margin-bottom:.85rem}
+.flow-clinical dd::first-letter {text-transform:uppercase}
+.flow-report {margin:.6rem 0 .9rem;border-radius:.75rem;border:1px solid var(--edge);background:white;padding:0 .9rem}
+div.flow-report {padding:.8rem .9rem}
+.flow-report summary span {display:block;color:var(--sub);font-size:.94rem;font-weight:500}
+.flow-report summary span:last-child {color:var(--teal);font-weight:650;margin-top:.3rem}
+.flow-report summary strong {color:var(--ink);font-size:1.04rem}
+.flow-report dl,#orders .flow-report dl {margin:0 0 1rem;display:block}
+.flow-report dt {font-weight:650;margin-top:.65rem;font-size:.94rem;color:var(--teal)}
+.flow-report dd {margin:0;overflow-wrap:anywhere}
+.flow-progress button, .flow-office button, .flow-office .flow-link {
+  appearance:none;border:1.5px solid var(--teal);border-radius:.65rem;padding:.68rem 1rem;
+  font:inherit;font-weight:650;line-height:1.35;min-height:46px;width:auto;max-width:100%;margin:0;
+  background:var(--teal);color:white;cursor:pointer;text-align:center;text-decoration:none;
+}
+.flow-progress button:not(:disabled):hover, .flow-office button:hover,.flow-office .flow-link:hover {
+  background:#004e46;color:white;
+}
+.flow-progress button.flow-secondary, .flow-office button.flow-secondary {background:white;color:var(--teal)}
+.flow-office button.flow-danger {background:#fff7f6;border-color:var(--red);color:var(--red)}
+.flow-office button.flow-danger:hover {background:var(--red);color:white}
+.flow-error {color:var(--red);font-weight:600}
+.flow-error:empty {display:none}
+.flow-progress button:disabled {opacity:.7;cursor:wait}
+.flow-office {
+  border:1px solid #bdd9e3;padding:clamp(1rem,3vw,1.55rem);margin:1.3rem 0 0;
+  background:#f4f9fc;border-radius:1rem;
+}
+.flow-office h2 {margin:0;font-size:1.28rem}
+.flow-office h3 {margin:1.3rem 0 .65rem}
+.flow-office p {margin:.35rem 0 .8rem}
+.flow-office .flow-office-status {font-weight:700;color:var(--teal);border-top:1px solid var(--edge);padding-top:.95rem}
+.flow-actions {display:flex;gap:.65rem;flex-wrap:wrap;align-items:center;margin-top:1rem}
+.flow-actions:empty {display:none}
+.flow-actions > * {flex:1 1 14rem}
+.flow-office > div > .flow-secondary {margin-top:.25rem}
+.flow-form {background:white;border-radius:.85rem;padding:clamp(.85rem,2.7vw,1.45rem);border:1px solid var(--edge)}
+.flow-form h3 {margin:0 0 .4rem;font-size:1.16rem}
+.flow-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem 1.1rem;margin:1.1rem 0}
+.flow-form label {display:block;color:var(--ink);font-size:.95rem;font-weight:650}
+.flow-form input, .flow-form select, .flow-form textarea {
+  display:block;margin-top:.4rem;width:100%;max-width:100%;min-height:46px;font:400 1rem/1.45 system-ui;
+  background:white;color:var(--ink);border:1px solid #718fa0;padding:.55rem .6rem;border-radius:.55rem;
+}
+.flow-form textarea {resize:vertical;min-height:5.2rem;field-sizing:fixed}
+.flow-form textarea:placeholder-shown {background:white}
+.flow-form .flow-check {display:flex;align-items:center;gap:.6rem;min-height:44px;cursor:pointer}
+.flow-check input {accent-color:var(--teal);width:1.32rem;height:1.32rem;min-height:0;margin:0}
+.flow-wide {grid-column:1/-1}
+.flow-provider {margin:0;background:#f4f8fb;padding:clamp(.6rem,3vw,2rem);font:1rem/1.5 system-ui,sans-serif}
+.flow-provider main {background:white;max-width:46rem;margin:auto;border-radius:1.2rem;border:1px solid var(--edge);overflow:hidden}
+.flow-provider header {display:flex;align-items:center;flex-wrap:wrap;gap:1rem;background:var(--ink);padding:1.4rem;color:white}
+.flow-provider h1 {margin:0;font-size:1.35rem}
+.flow-provider #demo,.flow-provider main>p {margin:1.2rem}
+.flow-provider main>p {font-size:.92rem;color:var(--sub)}
+@media (min-width:50rem) {
+  .flow-columns {grid-template-columns:minmax(0,.93fr) minmax(0,1.07fr);padding:1.1rem .5rem 1.3rem}
+  .flow-sections {border-left:1px solid var(--edge);padding-left:1.3rem}
+}
+@media (width < 50rem) {
+  .flow-sections {display:contents}
+  .flow-appointment:has(.flow-slot, .flow-error) {order:-1}
+  .flow-sections > :not([hidden]) + * {margin-top:0}
+  .flow-slot > strong {text-wrap:balance}
+}
+@media (max-width:40rem) {
+  .flow-fields {grid-template-columns:1fr}
+  .flow-form {padding:.9rem}
+  .flow-office {padding:.8rem}
+  .flow-form input[type=date], .flow-form input[type=time] {appearance:none}
+  .flow-progress button,.flow-office button {width:100%}
+  .flow-provider #demo, .flow-provider main>p {margin:.8rem}
+  .flow-status {margin-left:0}
+  .flow-progress > summary > span:first-child {flex:1 1 75%}
+  #orders .flow-clinical dl {display:block}
+  #orders .flow-clinical dd {margin-bottom:.5rem}
+}
