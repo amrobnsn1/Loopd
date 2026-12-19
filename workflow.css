@@ -1,0 +1,106 @@
+/* Workflow timeline, status badges, appointment cards, and report panels */
+.loopd-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: #fff4e5;
+  color: #9a4d00;
+  border: 1px solid #ffd599;
+}
+
+.loopd-status-badge.is-good {
+  background: #e8f7ee;
+  color: #146c38;
+  border-color: #a8e2bf;
+}
+
+.loopd-status-badge.is-alert {
+  background: #fdecec;
+  color: #a61d24;
+  border-color: #f5b5b8;
+}
+
+.loopd-timeline {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0 0 0 1.25rem;
+  border-left: 2px solid #d0d7de;
+}
+
+.loopd-timeline-item {
+  position: relative;
+  margin-bottom: 1rem;
+  padding-left: 0.5rem;
+}
+
+.loopd-timeline-item::before {
+  content: "";
+  position: absolute;
+  left: -1.6rem;
+  top: 0.3rem;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: #0969da;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px #0969da;
+}
+
+.loopd-timeline-title {
+  font-weight: 600;
+  color: #1f2328;
+}
+
+.loopd-timeline-meta {
+  font-size: 0.8rem;
+  color: #59636e;
+  margin-top: 0.15rem;
+}
+
+.loopd-card-box {
+  background: #f6f8fa;
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
+  padding: 0.9rem 1rem;
+  margin-top: 0.75rem;
+}
+
+.loopd-card-box h4 {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+}
+
+.loopd-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.loopd-form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.loopd-form-grid input,
+.loopd-form-grid select,
+.loopd-form-grid textarea {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.loopd-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
