@@ -3,14 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Loopd | My referrals and results</title>
-<link rel="stylesheet" href="dashboard.css">
-<script src="dashboard.js"></script>
-<script src="preview.js"></script>
+   <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="workflow.css">
+  <script src="dashboard.js"></script>
+  <script src="preview.js"></script>
   <script src="share.js"></script>
-<script src="progress.js"></script>
+  <script src="appointments.js"></script>
+  <script src="reports.js"></script>
+  <script src="records.js"></script>
+  <script src="workflow.js"></script>
   <script src="practice.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+  <script src="progress.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
     body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; line-height: 1.45; padding: 0 1rem; }
@@ -170,6 +173,16 @@
                </fieldset>
         <article id="share-preview" aria-label="Sharing preview" hidden></article>
       </section>
+        <article id="share-preview" aria-label="Sharing preview" hidden></article>
+      </section>
+
+      <section id="workflow-section" aria-labelledby="workflow-heading">
+        <h2 id="workflow-heading">Referral progress &amp; timeline</h2>
+        <div id="referral-progress"></div>
+        <div id="smart-records" style="margin-top:1rem;"></div>
+      </section>
+
+      <div id="clinical">
 
             <div id="clinical">
         <article>
@@ -219,6 +232,14 @@
         const data = await loadSummary(client, patient);
         showSummary(data);
               await loadOrders(client, patient);
+               LoopdProgress.mount("referral-progress");
+        const recentDocs = await LoopdRecords.fetchRecent(client);
+        const docsBox = document.getElementById("smart-records");
+        if (docsBox && recentDocs.length) {
+          docsBox.innerHTML = "<h3>Recent clinical reports &amp; documents</h3><ul>" +
+            recentDocs.map(d => `<li><strong>${d.title}</strong> (${d.category}${d.date ? " · " + d.date : ""})</li>`).join("") +
+            "</ul>";
+        } 
       })
       .catch(function (error) {
         if (cameBackFromAuth) showError({ message: "Could not finish sign-in or load the patient. Please restart from Sign in." });
@@ -333,7 +354,6 @@
             }
           };
           card.append(pick);
-          if (typeof addProgress === "function") addProgress(card, client, order, base);
           return card;
         }));
         if (!list.querySelector(".pick-referral")) {
